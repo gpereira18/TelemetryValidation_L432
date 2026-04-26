@@ -21,7 +21,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "telem_payloads.h"
+#include "fault.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -90,7 +91,12 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  fault_emit(0x0000, FAULT_SYSTEM_INIT, FAULT_SRC_SYSTEM, SEVERITY_ERROR);
+  uint32_t last_gnss_ms = 0;
+  uint32_t last_baro_ms = 0;
+  uint32_t last_imu_ms = 0;
+  uint32_t last_batt_ms = 0;
+  uint32_t last_heartbeat_ms = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -100,8 +106,28 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    if (HAL_GetTick() - last_gnss_ms >= 1000) {
+      telem_send_gnss();
+      last_gnss_ms = HAL_GetTick();
+    }
+    if (HAL_GetTick() - last_baro_ms >= 100) {
+      telem_send_baro();
+      last_baro_ms = HAL_GetTick();
+    }
+    if (HAL_GetTick() - last_imu_ms >= 20) {
+      telem_send_imu();
+      last_imu_ms = HAL_GetTick();
+    }
+    if (HAL_GetTick() - last_batt_ms >= 1000) {
+      telem_send_batt();
+      last_batt_ms = HAL_GetTick();
+    }
+    if (HAL_GetTick() - last_heartbeat_ms >= 1000) {
+      telem_send_heartbeat();
+      last_heartbeat_ms = HAL_GetTick();
+    }
+    /* USER CODE END 3 */
   }
-  /* USER CODE END 3 */
 }
 
 /**

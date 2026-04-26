@@ -5,8 +5,8 @@
 #include <string.h>
 #include <stdint.h>
 
-static uint16_t g_tx_count = 0;
-static uint16_t g_error_count = 0;
+uint16_t g_tx_count = 0;
+uint16_t g_error_count = 0;
 
 void telem_send_gnss(void) {
     GnssData d;
