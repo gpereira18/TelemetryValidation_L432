@@ -7,6 +7,7 @@
 extern UART_HandleTypeDef huart2;
 
 static uint16_t g_seq_num = 0;
+uint8_t g_inject_corrupt_crc = 0;
 
 void telem_send_packet(uint8_t type, const uint8_t *payload, uint8_t len)
 {
@@ -29,6 +30,11 @@ void telem_send_packet(uint8_t type, const uint8_t *payload, uint8_t len)
     uint16_t crc = crc16_ccitt(&buf[2], 4 + len);
     buf[6 + len] = (uint8_t)(crc & 0xFF);
     buf[7 + len] = (uint8_t)((crc >> 8) & 0xFF);
+
+    if (g_inject_corrupt_crc) {
+        buf[7 + len] ^= 0x80;
+        g_inject_corrupt_crc = 0;
+    }
 
     /*Transmit*/
     HAL_UART_Transmit(&huart2, buf, 8 + len, HAL_MAX_DELAY);

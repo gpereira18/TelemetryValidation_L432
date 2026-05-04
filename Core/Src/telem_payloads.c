@@ -4,6 +4,7 @@
 #include "main.h"
 #include <string.h>
 #include <stdint.h>
+#include "fault_inject.h"
 
 uint16_t g_tx_count = 0;
 uint16_t g_error_count = 0;
@@ -25,6 +26,10 @@ void telem_send_gnss(void) {
 void telem_send_baro(void) {
     BaroData d;
     sim_baro_get(&d);
+
+    if (fault_inject_get_active() == INJECT_BARO_RANGE) {
+        d.pressure_pa = 200;
+    }
 
     uint8_t payload[6];
     payload[0] = (uint8_t)(d.pressure_pa & 0xFF);
@@ -69,6 +74,15 @@ void telem_send_imu(void) {
 void telem_send_batt(void) {
     BattData d;
     sim_batt_get(&d);
+
+    InjectionScenario s = fault_inject_get_active();
+    if (s == INJECT_BATT_LOW) {
+        d.pct = 15;
+    } else if (s == INJECT_BATT_CRITICAL) {
+        d.pct = 5;
+    } else if (s == INJECT_BATT_ERROR) {
+        d.status = 0x01;
+    }
 
     uint8_t payload[4];
     payload[0] = (uint8_t)(d.time_hhmm & 0xFF);

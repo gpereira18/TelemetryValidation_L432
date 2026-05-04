@@ -22,7 +22,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "telem_payloads.h"
+#include "telem_packet.h"
 #include "fault.h"
+#include "fault_inject.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -97,6 +99,7 @@ int main(void)
   uint32_t last_imu_ms = 0;
   uint32_t last_batt_ms = 0;
   uint32_t last_heartbeat_ms = 0;
+  uint8_t eot_sent = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -106,26 +109,45 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    if (HAL_GetTick() - last_gnss_ms >= 1000) {
-      telem_send_gnss();
-      last_gnss_ms = HAL_GetTick();
+    uint32_t now = HAL_GetTick();
+    fault_inject_tick(now);
+    InjectionScenario s = fault_inject_get_active();
+
+    if (s == INJECT_EOT && !eot_sent) {
+        uint8_t partial[3] = {0xAA, 0x55, 0xF0};
+        HAL_UART_Transmit(&huart2, partial, 3, HAL_MAX_DELAY);
+        eot_sent = 1;
     }
-    if (HAL_GetTick() - last_baro_ms >= 100) {
-      telem_send_baro();
-      last_baro_ms = HAL_GetTick();
+    if (s == INJECT_CRC_CORRUPT) {
+    g_inject_corrupt_crc = 1;
     }
-    if (HAL_GetTick() - last_imu_ms >= 20) {
-      telem_send_imu();
-      last_imu_ms = HAL_GetTick();
+    if (now - last_gnss_ms >= 1000) {
+        if (s != INJECT_GNSS_TIMEOUT) {
+            telem_send_gnss();
+        }
+        last_gnss_ms = now;
     }
-    if (HAL_GetTick() - last_batt_ms >= 1000) {
-      telem_send_batt();
-      last_batt_ms = HAL_GetTick();
+    if (now - last_baro_ms >= 100) {
+        if (s != INJECT_BARO_TIMEOUT) {
+            telem_send_baro();
+        }
+        last_baro_ms = now;
     }
-    if (HAL_GetTick() - last_heartbeat_ms >= 1000) {
-      telem_send_heartbeat();
-      last_heartbeat_ms = HAL_GetTick();
+    if (now - last_imu_ms >= 20) {
+        if (s != INJECT_IMU_TIMEOUT) {
+            telem_send_imu();
+        }
+        last_imu_ms = now;
     }
+    if (now - last_batt_ms >= 1000) {
+        telem_send_batt();
+        last_batt_ms = now;
+    }
+    if (now - last_heartbeat_ms >= 1000) {
+        telem_send_heartbeat();
+        last_heartbeat_ms = now;
+    }
+    
     /* USER CODE END 3 */
   }
 }

@@ -1,1 +1,4 @@
 IMPLEMENTATION_PLAN.md
+receiver/__pycache__
+receiver/.venv/
+receiver/*.pyc
