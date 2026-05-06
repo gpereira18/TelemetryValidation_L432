@@ -38,6 +38,7 @@ void telem_send_packet(uint8_t type, const uint8_t *payload, uint8_t len)
 
     /*Transmit*/
     HAL_UART_Transmit(&huart2, buf, 8 + len, HAL_MAX_DELAY);
+    g_seq_num++;
 }
 
 void telem_send_fragmented(uint8_t type_upper, const uint8_t *data, uint16_t total_len)

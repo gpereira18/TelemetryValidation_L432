@@ -13,7 +13,7 @@ def decode_imu(payload):
     return {"ax": ax, "ay": ay, "az": az, "gx": gx, "gy": gy, "gz": gz, "mx": mx, "my": my, "mz": mz}
 
 def decode_batt(payload):
-    time_hhmm, pct, status = struct.unpack("<hHB", payload)
+    time_hhmm, pct, status = struct.unpack("<HBB", payload)
     return {"time_hhmm": time_hhmm, "pct": pct, "status": status}
 
 def decode_heartbeat(payload):

@@ -36,7 +36,7 @@ def parse_packet(ser):
     flags = packet_type & 0x0F
 
     if upper not in KNOWN_TYPES:
-        return {"error": "unknown_type", "payload_type": packet_type}
+        return {"error": "unknown_type", "type_byte": packet_type}
 
     if length > 248:
         return {"error": "bad_length", "length": length}
@@ -51,7 +51,7 @@ def parse_packet(ser):
     computed_crc = crc16_compute(header + payload)
 
     if received_crc != computed_crc:
-        return {"error": "crc_mismatch", "seq_num": seq_num, "received_crc": received_crc, "computed_crc": computed_crc}
+        return {"error": "crc_fail", "seq_num": seq_num, "received_crc": received_crc, "computed_crc": computed_crc}
 
     return {
         "type": packet_type,
