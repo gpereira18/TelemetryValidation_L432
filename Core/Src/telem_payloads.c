@@ -13,6 +13,12 @@ void telem_send_gnss(void) {
     GnssData d;
     sim_gnss_get(&d);
 
+    if (fault_inject_get_active() == INJECT_GNSS_NO_FIX) {
+        d.lat = 0.0f;
+        d.lon = 0.0f;
+        d.alt = 0.0f;
+    }
+
     uint8_t payload[16];
     memcpy(&payload[0], &d.time, 4);
     memcpy(&payload[4], &d.lat, 4);

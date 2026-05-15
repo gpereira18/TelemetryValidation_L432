@@ -1,4 +1,22 @@
-IMPLEMENTATION_PLAN.md
-receiver/__pycache__
+# Build output
+Debug/
+
+# STM32CubeIDE / Eclipse local files
+.osx.project
+TelemetryValidation_L432.launch
+
+# IDE workspace settings
+.settings/
+.vscode/
+
+# macOS metadata
+.DS_Store
+**/.DS_Store
+
+# Python
+receiver/__pycache__/
 receiver/.venv/
 receiver/*.pyc
+
+# Test run logs
+receiver/run*.txt

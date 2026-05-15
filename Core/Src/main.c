@@ -112,15 +112,17 @@ int main(void)
     uint32_t now = HAL_GetTick();
     fault_inject_tick(now);
     InjectionScenario s = fault_inject_get_active();
+    static InjectionScenario s_prev = INJECT_NONE;
 
     if (s == INJECT_EOT && !eot_sent) {
         uint8_t partial[3] = {0xAA, 0x55, 0xF0};
         HAL_UART_Transmit(&huart2, partial, 3, HAL_MAX_DELAY);
         eot_sent = 1;
     }
-    if (s == INJECT_CRC_CORRUPT) {
-    g_inject_corrupt_crc = 1;
+    if (s == INJECT_CRC_CORRUPT && s_prev != INJECT_CRC_CORRUPT) {
+        g_inject_corrupt_crc = 1;
     }
+    s_prev = s;
     if (now - last_gnss_ms >= 1000) {
         if (s != INJECT_GNSS_TIMEOUT) {
             telem_send_gnss();
