@@ -18,13 +18,7 @@ It covers:
 
 ---
 
-## 2. System Overview
-
-(flowchart of system)
-
----
-
-## 3. Link Parameters
+## 2. Link Parameters
 
 | Parameter       | Value                                   |
 | --------------- | --------------------------------------- |
@@ -39,7 +33,7 @@ It covers:
 
 ---
 
-## 4. Packet Frame Format
+## 3. Packet Frame Format
 
 Every packet uses the following frame:
 
@@ -56,7 +50,7 @@ Every packet uses the following frame:
 Total overhead: 8 bytes.
 Maximum payload: 248 bytes (256 - 8).
 
-### 4.1 TYPE Byte
+### 3.1 TYPE Byte
 
 Bits 7-4 (upper nibble): Packet category
 Bits 3-0 (lower nibble): Flags
@@ -92,9 +86,9 @@ Example TYPE byte values:
 
 ---
 
-## 6. Payload Definitions
+## 4. Payload Definitions
 
-### 6.1 TELEM_GNSS (0x0_)
+### 4.1 TELEM_GNSS (0x0_)
 
 Payload size: 16 bytes
 
@@ -107,7 +101,7 @@ Payload size: 16 bytes
 
 ---
 
-### 6.2 TELEM_BARO (0x1_)
+### 4.2 TELEM_BARO (0x1_)
 
 Payload size: 6 bytes
 
@@ -118,7 +112,7 @@ Payload size: 6 bytes
 
 ---
 
-### 6.3 TELEM_IMU (0x2_)
+### 4.3 TELEM_IMU (0x2_)
 
 Payload size: 18 bytes
 
@@ -136,7 +130,7 @@ Payload size: 18 bytes
 
 ---
 
-### 6.4 TELEM_BATT (0x3_)
+### 4.4 TELEM_BATT (0x3_)
 
 Payload size: 4 bytes
 
@@ -148,7 +142,7 @@ Payload size: 4 bytes
 
 ---
 
-### 6.5 HEARTBEAT (0x4_)
+### 4.5 HEARTBEAT (0x4_)
 
 Payload size: 8 bytes
 
@@ -157,10 +151,10 @@ Payload size: 8 bytes
 | 0 | uptime | uint32 | 4 B | seconds | Time since system boot |
 | 4 | tx_count | uint16 | 2 B | n/a | Total packets transmitted since boot |
 | 6 | error_count | uint16 | 2 B | n/a | Total transmit errors since boot |
- 
+
 ---
 
-### 6.6 FAULT (0xF0)
+### 4.6 FAULT (0xF0)
 
 Payload size: 6 bytes
 
@@ -173,11 +167,11 @@ Payload size: 6 bytes
 
 ---
 
-## 7. Fragmentation Protocol
+## 5. Fragmentation Protocol
 
 When a logical message exceeds 248 bytes of payload it is split into multiple fragment packets. Each fragment is a complete, independently framed packet with its own SYNC, SEQ_NUM, and CRC.
 
-### 7.1 Fragmentation Rules
+### 5.1 Fragmentation Rules
 
 - The transmitter is responsible for splitting and sequencing fragments
 - All fragments of a logical message carry the same upper-nibble type as the message
@@ -186,7 +180,7 @@ When a logical message exceeds 248 bytes of payload it is split into multiple fr
 - SEQ_NUM increments per fragment since each fragment is treated as an independent packet for sequencing
 - When FRAG is set, the first 2 bytes of PAYLOAD form a fragment header; the remaining bytes carry the fragment data
 
-### 7.2 Fragment Header
+### 5.2 Fragment Header
 
 When FRAG = 1, the first 2 bytes of PAYLOAD are:
 
@@ -194,7 +188,7 @@ Byte 0: frag_index  uint8, 0-based index of this fragment (0 = first)
 Byte 1: frag_count  uint8, total number of fragments in this message
 
 This allows the receiver to detect missing middle fragments without relying on SEQ_NUM gaps.
-### 7.3 Reassembly (Receiver End)
+### 5.3 Reassembly (Receiver End)
 
 1. On receipt of a packet with FRAG=1 and frag_index=0, begin collecting fragments
 2. Append each fragment's data in order of frag_index
@@ -204,13 +198,13 @@ This allows the receiver to detect missing middle fragments without relying on S
 
 ---
 
-## 8. Integrity and Error Handling
+## 6. Integrity and Error Handling
 
-### 8.1 Sync Detection
+### 6.1 Sync Detection
 
 The receiver scans the incoming byte stream for the two-byte sequence 0xAA 0x55. On loss of sync or after a CRC failure the receiver discards bytes one at a time until the next sync sequence is found.
 
-### 8.2 CRC Verification
+### 6.2 CRC Verification
 
 The receiver computes CRC-16/CCITT over bytes 2 through (5+N) of each received packet. If the computed value does not match the CRC16 field in the packet:
 
@@ -218,18 +212,18 @@ The receiver computes CRC-16/CCITT over bytes 2 through (5+N) of each received p
 - Log the event with the received SEQ_NUM if readable, and record a FAULT_CRC entry
 - Resume byte-by-byte scan for the next sync sequence
 
-### 8.3 Sequence Number Tracking
+### 6.3 Sequence Number Tracking
 
 The receiver maintains a single global last_seq counter. On each valid packet, if SEQ_NUM is not equal to (last_seq + 1) mod 65536:
 
 - Log the gap with the expected and received SEQ_NUM values
 - Update last_seq to the received value and continue
 
-### 8.4 Unknown Packet Type
+### 6.4 Unknown Packet Type
 
 If the upper nibble of TYPE is not a recognised value, the packet is discarded and the unknown TYPE byte value is logged.
 
-### 8.5 Ghost Packets
+### 6.5 Ghost Packets
 
 Ghost packets are malformed or random byte sequences that happen to contain the sync word 0xAA 0x55. The receiver handles them as follows:
 
@@ -238,13 +232,13 @@ Ghost packets are malformed or random byte sequences that happen to contain the 
 - The probability of a random 16-byte sequence passing a CRC-16 check is approximately 1/65536, so ghost packets will almost always be caught at the CRC stage
 - All ghost packet events must be logged
 
-### 8.6 Unexpected End of Transmission
+### 6.6 Unexpected End of Transmission
 
 If the transmitter stops sending mid-packet, the receiver detects this via a byte-level read timeout (10 ms after the last received byte). On timeout, any partially accumulated frame is discarded, FAULT_EOT is logged, and the receiver re-enters sync scan mode. If a fragmented message was in progress, FAULT_FRAG_TIMEOUT is also logged.
 
 ---
 
-## 9. Timing and Data Rates
+## 7. Timing and Data Rates
 
 Expected nominal transmit intervals. The receiver should flag a sensor as potentially faulted if no packet is received within 3x the nominal interval.
 
@@ -260,9 +254,9 @@ Expected nominal transmit intervals. The receiver should flag a sensor as potent
 
 ---
 
-## 10. Fault Conditions
+## 8. Fault Conditions
 
-### 10.1 Fault Code Table
+### 8.1 Fault Code Table
 
 | fault_code | Name                | Description                                            |
 | ---------- | ------------------- | ------------------------------------------------------ |
@@ -281,7 +275,7 @@ Expected nominal transmit intervals. The receiver should flag a sensor as potent
 | 0xFF00     | FAULT_SYSTEM_INIT   | System failed to initialise a subsystem on boot        |
 | 0xFFFF     | FAULT_UNKNOWN       | Unclassified fault                                     |
 
-### 10.2 Fault Severity Definitions
+### 8.2 Fault Severity Definitions
 
 | severity | Value | Transmitter behaviour |
 |---|---|---|
